@@ -25,7 +25,7 @@ download_uri=$releases_uri/download/v$tag/marketplace.zip
 
 SPICETIFY_CONFIG_DIR="$SPICETIFY_CONFIG"
 if [ -z "$SPICETIFY_CONFIG_DIR" ]; then
-	SPICETIFY_CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/spicetify"
+	SPICETIFY_CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/spotifast"
 fi
 INSTALL_DIR="$SPICETIFY_CONFIG_DIR/CustomApps"
 
@@ -53,6 +53,11 @@ echo "COPYING"
 rm -rf "$INSTALL_DIR/marketplace/"
 mv "$DIST_DIR" "$INSTALL_DIR/marketplace"
 
+if [ ! -f "$INSTALL_DIR/marketplace/index.js" ]; then
+    echo "Marketplace installation failed: index.js not found after extraction." >&2
+    exit 1
+fi
+
 echo "INSTALLING"
 cd "$INSTALL_DIR/marketplace"
 
@@ -70,7 +75,8 @@ if [ ${#current_theme} -le 3 ]; then
         echo "MAKING FOLDER  $SPICETIFY_CONFIG_DIR/Themes/marketplace";
         mkdir -p "$SPICETIFY_CONFIG_DIR/Themes/marketplace"
     fi
-    curl --fail --location --progress-bar --output "$SPICETIFY_CONFIG_DIR/Themes/marketplace/color.ini" "$default_color_uri"
+    # Placeholder theme; written locally with no network dependency.
+    printf '[Marketplace]\n' > "$SPICETIFY_CONFIG_DIR/Themes/marketplace/color.ini"
     spotifast config current_theme marketplace;
 fi
 

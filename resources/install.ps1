@@ -57,19 +57,19 @@ if (-not (Get-Command -Name 'spotifast' -ErrorAction 'SilentlyContinue')) {
 try {
     $result = Invoke-SpotifastWithOutput "path" "userdata"
     if ($result.ExitCode -ne 0) {
-        Write-Host -Object "Error from Spicetify:" -ForegroundColor 'Red'
+        Write-Host -Object "Error from Spotifast:" -ForegroundColor 'Red'
         Write-Host -Object $result.Output -ForegroundColor 'Red'
         return
     }
     $spiceUserDataPath = $result.Output
 } catch {
-    Write-Host -Object "Error running Spicetify:" -ForegroundColor 'Red'
+    Write-Host -Object "Error running Spotifast:" -ForegroundColor 'Red'
     Write-Host -Object $_.Exception.Message.Trim() -ForegroundColor 'Red'
     return
 }
 
 if (-not (Test-Path -Path $spiceUserDataPath -PathType 'Container' -ErrorAction 'SilentlyContinue')) {
-    $spiceUserDataPath = "$env:APPDATA\spicetify"
+    $spiceUserDataPath = "$env:APPDATA\spotifast"
 }
 $marketAppPath = "$spiceUserDataPath\CustomApps\marketplace"
 $marketThemePath = "$spiceUserDataPath\Themes\marketplace"
@@ -85,7 +85,7 @@ Write-Host -Object 'Removing and creating Marketplace folders...' -ForegroundCol
 try {
     $result = Invoke-SpotifastWithOutput "path" "userdata"
     if ($result.ExitCode -ne 0) {
-        Write-Host -Object "Error: Failed to get Spicetify path. Details:" -ForegroundColor 'Red'
+        Write-Host -Object "Error: Failed to get Spotifast path. Details:" -ForegroundColor 'Red'
         Write-Host -Object $result.Output -ForegroundColor 'Red'
         return
     }
@@ -103,31 +103,40 @@ try {
 Write-Host -Object 'Downloading Marketplace...' -ForegroundColor 'Cyan'
 $marketArchivePath = "$marketAppPath\marketplace.zip"
 $unpackTemp = "$marketAppPath\_unpack"
-$Parameters = @{
-  Uri             = 'https://github.com/Maxodus126/spotifast-marketplace/releases/latest/download/marketplace.zip'
-  UseBasicParsing = $true
-  OutFile         = $marketArchivePath
+try {
+    $Parameters = @{
+      Uri             = 'https://github.com/Maxodus126/spotifast-marketplace/releases/latest/download/marketplace.zip'
+      UseBasicParsing = $true
+      OutFile         = $marketArchivePath
+    }
+    Invoke-WebRequest @Parameters
+    Expand-Archive -Path $marketArchivePath -DestinationPath $unpackTemp -Force
+} catch {
+    Write-Host -Object "Error downloading/unzipping Marketplace: $($_.Exception.Message)" -ForegroundColor 'Red'
+    return
 }
-Invoke-WebRequest @Parameters
 
-Write-Host -Object 'Unzipping and installing...' -ForegroundColor 'Cyan'
-Expand-Archive -Path $marketArchivePath -DestinationPath $unpackTemp -Force
-# Release zip contains a single *-dist folder; find it instead of hardcoding the name
-$unpackedFolderPath = (Get-ChildItem -Path $unpackTemp -Directory | Select-Object -First 1).FullName
-if (-not $unpackedFolderPath) { throw "Marketplace archive has no top-level folder" }
-Move-Item -Path "$unpackedFolderPath\*" -Destination $marketAppPath -Force
+$appDist = Get-ChildItem -Path $unpackTemp -Directory | Select-Object -First 1
+if (-not $appDist) {
+    Write-Host -Object 'Marketplace archive has no top-level folder.' -ForegroundColor 'Red'
+    return
+}
+Copy-Item -Path "$($appDist.FullName)\*" -Destination $marketAppPath -Recurse -Force
 Remove-Item -Path $marketArchivePath, $unpackTemp -Recurse -Force
+
+if (-not (Test-Path -LiteralPath "$marketAppPath\index.js")) {
+    Write-Host -Object 'Marketplace installation failed: index.js not found after extraction.' -ForegroundColor 'Red'
+    return
+}
+
 Invoke-Spotifast "config" "custom_apps" "spicetify-marketplace-" "-q"
 Invoke-Spotifast "config" "custom_apps" "marketplace"
 Invoke-Spotifast "config" "inject_css" "1" "replace_colors" "1"
 
-Write-Host -Object 'Downloading placeholder theme...' -ForegroundColor 'Cyan'
-$Parameters = @{
-  Uri             = 'https://raw.githubusercontent.com/spicetify/marketplace/main/resources/color.ini'
-  UseBasicParsing = $true
-  OutFile         = "$marketThemePath\color.ini"
-}
-Invoke-WebRequest @Parameters
+# Placeholder theme. This is written locally on no network dependency; the
+# Marketplace app replaces it with real themes downloaded in-app.
+Write-Host -Object 'Writing placeholder theme...' -ForegroundColor 'Cyan'
+[System.IO.File]::WriteAllText("$marketThemePath\color.ini", "[Marketplace]`r`n`r`n")
 
 Write-Host -Object 'Applying...' -ForegroundColor 'Cyan'
 if ($isThemeInstalled -and ($currentTheme -ne 'marketplace')) {
