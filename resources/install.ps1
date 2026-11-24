@@ -159,5 +159,24 @@ if ($setTheme) {
 Invoke-Spotifast "backup"
 Invoke-Spotifast "apply"
 
+# --- Post-install verification -------------------------------------------
+$appsNow = (Invoke-SpotifastWithOutput "config" "custom_apps").Output
+Write-Host -Object "custom_apps now: $appsNow" -ForegroundColor 'Cyan'
+if ($appsNow -notmatch 'marketplace') {
+    Write-Host -Object 'WARNING: marketplace was not registered in custom_apps. Retrying...' -ForegroundColor 'Yellow'
+    Invoke-Spotifast "config" "custom_apps" "marketplace"
+    Invoke-Spotifast "apply"
+}
+
+$spotifyRoot = (Invoke-SpotifastWithOutput "config" "spotify_path").Output
+if ($spotifyRoot -match 'WindowsApps') {
+    Write-Host -Object '' -ForegroundColor 'Yellow'
+    Write-Host -Object 'NOTE: Your Spotify is the Microsoft Store (AppX) version.' -ForegroundColor 'Yellow'
+    Write-Host -Object 'Modified apps (including Marketplace) only load when Spotify is started via:' -ForegroundColor 'Yellow'
+    Write-Host -Object '    spotifast auto' -ForegroundColor 'Cyan'
+    Write-Host -Object 'If you open Spotify from the normal shortcut/Start tile, Marketplace will not appear.' -ForegroundColor 'Yellow'
+}
+
 Write-Host -Object 'Done!' -ForegroundColor 'Green'
 Write-Host -Object 'If nothing has happened, check the messages above for errors'
+Write-Host -Object 'Still missing? Run:  spotifast apply  then restart Spotify (or "spotifast restart").' -ForegroundColor 'Green'
