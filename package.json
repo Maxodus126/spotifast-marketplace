@@ -11,7 +11,7 @@
     "build": "spicetify-creator",
     "build:local": "spicetify-creator --out=dist --minify",
     "build:prod": "pnpm build:local && pnpm copy:docs",
-    "copy:docs": "copyfiles README.md dist/",
+    "copy:docs": "copyfiles README.md dist/ && copyfiles -u 2 resources/landing/index.html dist/",
     "lint": "biome check --write ./src",
     "lint:ci": "biome check *",
     "type-check": "tsc --noEmit",
