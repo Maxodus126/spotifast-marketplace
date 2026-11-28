@@ -57,6 +57,7 @@
     /* Hero */
     .hero { padding: 72px 0 40px; }
     .hero-grid { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 56px; align-items: center; }
+    .hero-grid > * { min-width: 0; }
     .eyebrow {
       display: inline-block; margin: 0 0 16px;
       font-size: 14px; font-weight: 700; color: var(--accent);
@@ -101,6 +102,8 @@
     .feature .tag { display: inline-block; margin-bottom: 12px; font-size: 12.5px; font-weight: 700; color: var(--accent); background: rgba(30, 215, 96, 0.08); border: 1px solid rgba(30, 215, 96, 0.25); padding: 3px 9px; border-radius: 999px; }
 
     .steps { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+    .steps > * { min-width: 0; }
+    .step code { word-break: break-word; overflow-wrap: anywhere; }
     .step { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 24px; }
     .step .num { font-size: 13px; font-weight: 800; color: var(--accent); display: block; margin-bottom: 8px; }
     .step h3 { margin: 0 0 6px; font-size: 16px; }
@@ -128,7 +131,7 @@
       .nav { flex-wrap: wrap; gap: 14px; }
       .nav-links { margin-left: 0; width: 100%; }
       .install-card { flex-direction: column; align-items: stretch; padding: 14px; }
-      .install-card code { white-space: normal; }
+      .install-card code { white-space: normal; word-break: break-word; overflow-wrap: anywhere; }
       .copy-btn { margin-left: 0; }
     }
     @media (prefers-reduced-motion: reduce) {
